@@ -1,0 +1,33 @@
+[package]
+name = "rust-task-manager"
+version = "1.0.0"
+edition = "2024"
+description = "Fast Windows 11 Task Manager rewritten in Rust with multi-hour graphs and load analytics"
+
+[dependencies]
+wry = "0.58"
+tao = "0.38"
+sysinfo = "0.40"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_Services",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

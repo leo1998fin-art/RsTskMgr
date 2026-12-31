@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RsTskMgr</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Compact Mini-HUD Overlay Mode -->
+  <div id="compactHud" class="compact-hud hidden">
+    <div class="hud-top">
+      <div class="hud-title">
+        <span class="dot-live" id="hudDot"></span>
+        <span>RsTskMgr</span>
+      </div>
+      <div class="hud-actions">
+        <button id="hudPauseBtn" class="icon-btn-sm" title="Пауза (Space)">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+        <button id="hudExpandBtn" class="icon-btn-sm" title="Развернуть">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="hud-metrics">
+      <div class="hud-stat">
+        <div class="hud-label">ЦП</div>
+        <div class="hud-val" id="hudCpu">0%</div>
+      </div>
+      <div class="hud-stat">
+        <div class="hud-label">ОЗУ</div>
+        <div class="hud-val" id="hudRam">0%</div>
+      </div>
+      <div class="hud-stat">
+        <div class="hud-label">ГП</div>
+        <div class="hud-val" id="hudGpu">0%</div>
+      </div>
+      <div class="hud-stat">
+        <div class="hud-label">СЕТЬ</div>
+        <div class="hud-val hud-val-sm" id="hudNet">0</div>
+      </div>
+    </div>
+    <canvas id="hudSpark" class="hud-spark"></canvas>
+    <div class="hud-footer">
+      <span id="hudTopProc">Топ: —</span>
+      <span id="hudTemp"></span>
+    </div>
+  </div>
+
+  <!-- Main Window Shell -->
+  <div id="appShell" class="app-shell">
+    <!-- Left Navigation Rail (Windows 11 Fluent) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">RsTskMgr</span>
+          <span class="brand-sub">Rust • Быстрый</span>
+        </div>
+        <button id="sidebarToggleBtn" class="sidebar-toggle" title="Свернуть / развернуть меню">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="processes">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Процессы</span>
+        </button>
+        <button class="nav-item" data-tab="performance">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5-5 4 4 6-8 3 3"/><path d="M3 21h18"/></svg>
+          <span>Производительность</span>
+        </button>
+        <button class="nav-item" data-tab="analytics">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20v-4"/></svg>
+          <span>Аналитика нагрузки</span>
+        </button>
+        <button class="nav-item" data-tab="history">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span>Журнал приложений</span>
+        </button>
+        <button class="nav-item" data-tab="startup">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Автозагрузка</span>
+        </button>
+        <button class="nav-item" data-tab="users">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Пользователи</span>
+        </button>
+        <button class="nav-item" data-tab="services">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+          <span>Службы</span>
+        </button>
+        <button class="nav-item" data-tab="details">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Подробности</span>
+        </button>
+      </nav>
+
+      <div class="nav-bottom">
+        <button class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Параметры</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-col">
+      <!-- Top Command Bar -->
+      <header class="topbar">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="globalSearch" placeholder="Поиск процесса, службы или PID (Ctrl+F)..." autocomplete="off">
+          <button id="clearSearchBtn" class="clear-search hidden" title="Очистить">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="adminBadge" class="badge badge-warn hidden" title="Некоторые действия требуют прав администратора">
+            <button id="elevateBtn" class="badge-btn">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>От админа</span>
+            </button>
+          </span>
+          <span id="adminOkBadge" class="badge badge-ok hidden">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" style="margin-right:4px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            Администратор
+          </span>
+          <button id="pauseBtn" class="tool-btn" title="Пауза / Возобновить (Space)">
+            <span id="pauseIcon" class="btn-svg"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>
+            <span id="pauseText">Пауза</span>
+          </button>
+          <button id="compactBtn" class="tool-btn" title="Компактный мини-виджет">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="11" y="11" width="7" height="7" rx="1"/></svg>
+            <span>Мини-режим</span>
+          </button>
+          <button id="pinBtn" class="tool-btn" title="Поверх всех окон">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4H7v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z"/></svg>
+          </button>
+          <button id="themeBtn" class="tool-btn" title="Сменить тему">
+            <span id="themeIcon" class="btn-svg"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Tab Content Viewport -->
+      <main class="viewport">
+        <!-- 1. PROCESSES -->
+        <section id="tab-processes" class="tab-view active">
+          <div class="view-header">
+            <div>
+              <h1>Процессы</h1>
+              <p class="subtitle" id="procSubtitle">Загрузка телеметрии...</p>
+            </div>
+            <div class="header-controls">
+              <div class="segmented" id="procFilterSeg">
+                <button class="seg-btn active" data-filter="all">Все</button>
+                <button class="seg-btn" data-filter="app">Приложения</button>
+                <button class="seg-btn" data-filter="background">Фоновые</button>
+                <button class="seg-btn" data-filter="windows">Windows</button>
+              </div>
+              <label class="toggle-chip" title="Группировать дочерние процессы по имени">
+                <input type="checkbox" id="groupByName" checked>
+                <span>Группировка</span>
+              </label>
+              <button id="endTaskBtn" class="btn-danger" disabled>Снять задачу</button>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="data-table" id="procTable">
+              <thead>
+                <tr>
+                  <th data-sort="name" class="col-name">Имя</th>
+                  <th data-sort="pid" class="col-num">PID</th>
+                  <th data-sort="status" class="col-status">Статус</th>
+                  <th data-sort="cpu" class="col-heat sorted-desc">ЦП</th>
+                  <th data-sort="avg_cpu" class="col-num">Ср. ЦП</th>
+                  <th data-sort="mem" class="col-heat">Память</th>
+                  <th data-sort="avg_mem" class="col-num">Ср. ОЗУ</th>
+                  <th data-sort="disk" class="col-heat">Диск</th>
+                  <th data-sort="threads" class="col-num">Потоки</th>
+                </tr>
+              </thead>
+              <tbody id="procTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 2. PERFORMANCE (MULTI-HOUR GRAPHS) -->
+        <section id="tab-performance" class="tab-view">
+          <div class="perf-layout">
+            <div class="perf-sidebar" id="perfSidebar">
+              <button class="perf-card active" data-metric="cpu">
+                <div class="perf-card-top">
+                  <span class="perf-card-name">ЦП</span>
+                  <span class="perf-card-val" id="pcCpuVal">0%</span>
+                </div>
+                <canvas class="mini-spark" id="sparkCpu"></canvas>
+                <div class="perf-card-sub" id="pcCpuSub">— ГГц</div>
+              </button>
+
+              <button class="perf-card" data-metric="mem">
+                <div class="perf-card-top">
+                  <span class="perf-card-name">Память</span>
+                  <span class="perf-card-val" id="pcMemVal">0%</span>
+                </div>
+                <canvas class="mini-spark" id="sparkMem"></canvas>
+                <div class="perf-card-sub" id="pcMemSub">— / — ГБ</div>
+              </button>
+
+              <button class="perf-card" data-metric="disk">
+                <div class="perf-card-top">
+                  <span class="perf-card-name">Диск</span>
+                  <span class="perf-card-val" id="pcDiskVal">0%</span>
+                </div>
+                <canvas class="mini-spark" id="sparkDisk"></canvas>
+                <div class="perf-card-sub" id="pcDiskSub">Чт 0 / Зп 0 МБ/с</div>
+              </button>
+
+              <button class="perf-card" data-metric="net">
+                <div class="perf-card-top">
+                  <span class="perf-card-name">Сеть</span>
+                  <span class="perf-card-val" id="pcNetVal">0</span>
+                </div>
+                <canvas class="mini-spark" id="sparkNet"></canvas>
+                <div class="perf-card-sub" id="pcNetSub">↓ 0 / ↑ 0 Мбит/с</div>
+              </button>
+
+              <button class="perf-card" data-metric="gpu">
+                <div class="perf-card-top">
+                  <span class="perf-card-name">ГП</span>
+                  <span class="perf-card-val" id="pcGpuVal">0%</span>
+                </div>
+                <canvas class="mini-spark" id="sparkGpu"></canvas>
+                <div class="perf-card-sub" id="pcGpuSub">—</div>
+              </button>
+            </div>
+
+            <div class="perf-main">
+              <div class="perf-head">
+                <div>
+                  <h1 id="perfTitle">ЦП</h1>
+                  <p class="subtitle" id="perfDeviceName">—</p>
+                </div>
+                <div class="perf-head-right">
+                  <div class="segmented" id="perfRangeSeg">
+                    <button class="seg-btn" data-range="60s">60 сек</button>
+                    <button class="seg-btn" data-range="15m">15 мин</button>
+                    <button class="seg-btn active" data-range="1h">1 час</button>
+                    <button class="seg-btn" data-range="6h">6 часов</button>
+                    <button class="seg-btn" data-range="24h">24 часа</button>
+                  </div>
+                  <div class="perf-toggles">
+                    <label class="toggle-chip"><input type="checkbox" id="showAvgLine" checked><span>Средняя</span></label>
+                    <label class="toggle-chip"><input type="checkbox" id="showP95Line"><span>P95</span></label>
+                    <label class="toggle-chip" id="coreViewWrap"><input type="checkbox" id="showCores"><span>По ядрам</span></label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- KPI Summary Strip -->
+              <div class="kpi-strip">
+                <div class="kpi-box">
+                  <span class="kpi-label">Текущая</span>
+                  <span class="kpi-value" id="kpiNow">0%</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Среднее за период</span>
+                  <span class="kpi-value accent-text" id="kpiAvg">0%</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Минимум</span>
+                  <span class="kpi-value" id="kpiMin">0%</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Пик (причина)</span>
+                  <span class="kpi-value" id="kpiMax">0%</span>
+                  <span class="kpi-hint" id="kpiMaxHint">—</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">95-й перцентиль</span>
+                  <span class="kpi-value" id="kpiP95">0%</span>
+                </div>
+              </div>
+
+              <!-- Hero Chart Canvas -->
+              <div class="chart-card">
+                <div class="chart-legend">
+                  <span id="chartRangeLabel">График за 1 час • наведите курсор для деталей</span>
+                  <span id="chartPointsInfo">0 точек</span>
+                </div>
+                <div class="chart-container" id="mainChartWrap">
+                  <canvas id="perfMainChart"></canvas>
+                  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+                </div>
+                <div id="coreGrid" class="core-grid hidden"></div>
+              </div>
+
+              <!-- Device Stats Grid -->
+              <div class="perf-stats-grid" id="perfStatsGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ANALYTICS (AVERAGE LOAD & CULPRITS) -->
+        <section id="tab-analytics" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h1>Аналитика средней нагрузки</h1>
+              <p class="subtitle" id="analyticsSubtitle">Какая программа больше всего нагружает систему в среднем</p>
+            </div>
+            <div class="header-controls">
+              <div class="segmented" id="analyticsRangeSeg">
+                <button class="seg-btn" data-range="session">Сессия</button>
+                <button class="seg-btn" data-range="15m">15 мин</button>
+                <button class="seg-btn active" data-range="1h">1 час</button>
+                <button class="seg-btn" data-range="6h">6 часов</button>
+                <button class="seg-btn" data-range="24h">24 часа</button>
+              </div>
+              <button id="exportReportBtn" class="btn-secondary">Экспорт отчёта</button>
+            </div>
+          </div>
+
+          <div class="insights-grid" id="insightsGrid"></div>
+
+          <div class="analytics-charts-row">
+            <div class="panel-card">
+              <div class="panel-title">Топ-8 по среднему ЦП (ср. / пик)</div>
+              <div id="cpuBars" class="bars-list"></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-title">Топ-8 по средней ОЗУ (ср. / пик)</div>
+              <div id="memBars" class="bars-list"></div>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="data-table" id="analyticsTable">
+              <thead>
+                <tr>
+                  <th data-asort="name">Программа</th>
+                  <th data-asort="score" class="col-num sorted-desc">Индекс нагрузки</th>
+                  <th data-asort="avg_cpu" class="col-num">Ср. ЦП %</th>
+                  <th data-asort="peak_cpu" class="col-num">Пик ЦП %</th>
+                  <th data-asort="cur_cpu" class="col-num">Сейчас ЦП</th>
+                  <th data-asort="avg_mem" class="col-num">Ср. ОЗУ</th>
+                  <th data-asort="peak_mem" class="col-num">Пик ОЗУ</th>
+                  <th data-asort="disk" class="col-num">Диск (всего)</th>
+                  <th data-asort="growth" class="col-num">Рост ОЗУ</th>
+                  <th data-asort="instances" class="col-num">Шт.</th>
+                </tr>
+              </thead>
+              <tbody id="analyticsTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. APP HISTORY -->
+        <section id="tab-history" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h1>Журнал приложений</h1>
+              <p class="subtitle">Суммарное потребление ресурсов программами за текущую сессию и накопленную историю</p>
+            </div>
+            <div class="header-controls">
+              <button id="clearHistoryBtn" class="btn-secondary">Сбросить журнал</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <table class="data-table" id="historyTable">
+              <thead>
+                <tr>
+                  <th>Программа</th>
+                  <th class="col-num">Время ЦП</th>
+                  <th class="col-num">Ср. ЦП</th>
+                  <th class="col-num">Пик ЦП</th>
+                  <th class="col-num">Ср. ОЗУ</th>
+                  <th class="col-num">Пик ОЗУ</th>
+                  <th class="col-num">Диск I/O</th>
+                  <th class="col-num">Время работы в выборке</th>
+                </tr>
+              </thead>
+              <tbody id="historyTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. STARTUP -->
+        <section id="tab-startup" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h1>Автозагрузка</h1>
+              <p class="subtitle">Программы из реестра Windows (HKCU / HKLM) и папки автозагрузки</p>
+            </div>
+            <div class="header-controls">
+              <button id="refreshStartupBtn" class="btn-secondary">Обновить</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <table class="data-table" id="startupTable">
+              <thead>
+                <tr>
+                  <th>Название</th>
+                  <th>Состояние</th>
+                  <th>Влияние</th>
+                  <th>Источник</th>
+                  <th>Команда</th>
+                  <th class="col-num">Действие</th>
+                </tr>
+              </thead>
+              <tbody id="startupTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 6. USERS -->
+        <section id="tab-users" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h1>Пользователи</h1>
+              <p class="subtitle">Сводная нагрузка по активным учётным записям Windows</p>
+            </div>
+          </div>
+          <div id="usersContainer" class="users-grid"></div>
+        </section>
+
+        <!-- 7. SERVICES -->
+        <section id="tab-services" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h1>Службы</h1>
+              <p class="subtitle" id="svcSubtitle">Системные службы Windows (SCM)</p>
+            </div>
+            <div class="header-controls">
+              <div class="segmented" id="svcFilterSeg">
+                <button class="seg-btn active" data-filter="all">Все</button>
+                <button class="seg-btn" data-filter="running">Выполняются</button>
+                <button class="seg-btn" data-filter="stopped">Остановлены</button>
+              </div>
+              <button id="refreshServicesBtn" class="btn-secondary">Обновить</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <table class="data-table" id="servicesTable">
+              <thead>
+                <tr>
+                  <th>Отображаемое имя</th>
+                  <th>Имя службы</th>
+                  <th class="col-num">PID</th>
+                  <th>Статус</th>
+                  <th>Тип запуска</th>
+                  <th class="col-num">Управление</th>
+                </tr>
+              </thead>
+              <tbody id="servicesTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 8. DETAILS -->
+        <section id="tab-details" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h1>Подробности</h1>
+              <p class="subtitle">Плоский список всех процессов с приоритетами, памятью и командной строкой</p>
+            </div>
+            <div class="header-controls">
+              <button id="detailsEndTaskBtn" class="btn-danger" disabled>Снять задачу</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <table class="data-table" id="detailsTable">
+              <thead>
+                <tr>
+                  <th data-dsort="name">Имя</th>
+                  <th data-dsort="pid" class="col-num">PID</th>
+                  <th data-dsort="status">Статус</th>
+                  <th data-dsort="user">Пользователь</th>
+                  <th data-dsort="cpu" class="col-num">ЦП %</th>
+                  <th data-dsort="mem" class="col-num">ОЗУ</th>
+                  <th data-dsort="vmem" class="col-num">Вирт.</th>
+                  <th data-dsort="priority">Приоритет</th>
+                  <th data-dsort="threads" class="col-num">Потоки</th>
+                  <th>Командная строка</th>
+                </tr>
+              </thead>
+              <tbody id="detailsTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 9. SETTINGS -->
+        <section id="tab-settings" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h1>Параметры</h1>
+              <p class="subtitle">Настройка скорости опроса, истории, внешнего вида и экспорта</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div class="panel-card">
+              <div class="panel-title">Мониторинг и история</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Частота обновления</div>
+                  <div class="setting-desc">Как часто обновлять графики и список процессов</div>
+                </div>
+                <select id="setInterval" class="select-input">
+                  <option value="500">Высокая (0.5 сек)</option>
+                  <option value="1000">Обычная (1 сек)</option>
+                  <option value="2000">Низкая (2 сек)</option>
+                  <option value="5000">Экономная (5 сек)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Хранение истории на диске</div>
+                  <div class="setting-desc">Файлы хранятся в %LOCALAPPDATA%\RustTaskManager</div>
+                </div>
+                <select id="setRetention" class="select-input">
+                  <option value="24">24 часа</option>
+                  <option value="72">3 дня</option>
+                  <option value="168">7 дней</option>
+                  <option value="720">30 дней</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Очистить сохранённую историю</div>
+                  <div class="setting-desc">Удалит графики за часы и статистику аналитики</div>
+                </div>
+                <button id="setClearHistoryBtn" class="btn-secondary">Очистить</button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Экспорт отчёта за 24 часа (JSON)</div>
+                  <div class="setting-desc">Сохраняет на Рабочий стол данные аналитики и графиков</div>
+                </div>
+                <button id="setExportBtn" class="btn-secondary">Экспорт</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-title">Внешний вид и окно</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Тема оформления</div>
+                  <div class="setting-desc">Синхронизируется с заголовком окна Windows 11</div>
+                </div>
+                <select id="setTheme" class="select-input">
+                  <option value="dark">Тёмная (Fluent Dark)</option>
+                  <option value="light">Светлая (Fluent Light)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Акцентный цвет</div>
+                  <div class="setting-desc">Цвет графиков и выделенных элементов</div>
+                </div>
+                <div class="color-swatches" id="accentSwatches">
+                  <button class="swatch active" data-color="#60cdff" style="background:#60cdff" title="Windows Blue"></button>
+                  <button class="swatch" data-color="#34d399" style="background:#34d399" title="Emerald"></button>
+                  <button class="swatch" data-color="#a78bfa" style="background:#a78bfa" title="Violet"></button>
+                  <button class="swatch" data-color="#fbbf24" style="background:#fbbf24" title="Amber"></button>
+                  <button class="swatch" data-color="#fb7185" style="background:#fb7185" title="Coral"></button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Поверх всех окон</div>
+                  <div class="setting-desc">Держать окно диспетчера поверх остальных программ</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="setAlwaysOnTop"><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Права администратора</div>
+                  <div class="setting-desc">Нужны для системных служб, приоритетов и HKLM</div>
+                </div>
+                <button id="setElevateBtn" class="btn-secondary">Перезапустить от админа</button>
+              </div>
+            </div>
+
+            <div class="panel-card full-span">
+              <div class="panel-title">Горячие клавиши и информация</div>
+              <div class="shortcuts-grid">
+                <div><kbd>Ctrl</kbd>+<kbd>F</kbd> — Поиск</div>
+                <div><kbd>Delete</kbd> — Снять выбранный процесс</div>
+                <div><kbd>Space</kbd> — Пауза / возобновить</div>
+                <div><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>8</kbd> — Переключение вкладок</div>
+                <div><kbd>F5</kbd> — Принудительно обновить</div>
+                <div><kbd>Esc</kbd> — Закрыть меню / поиск</div>
+              </div>
+              <p class="about-line" id="aboutSysLine">—</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Status Strip -->
+      <footer class="statusbar">
+        <div class="status-left">
+          <span id="stCpu">ЦП: 0%</span>
+          <span class="sep">•</span>
+          <span id="stRam">ОЗУ: 0%</span>
+          <span class="sep">•</span>
+          <span id="stGpu">ГП: 0%</span>
+          <span class="sep">•</span>
+          <span id="stNet">Сеть: 0 Мбит/с</span>
+          <span class="sep">•</span>
+          <span id="stProcs">Процессов: 0</span>
+        </div>
+        <div class="status-right">
+          <span id="stHistory">История: 0 точек</span>
+          <span class="sep">•</span>
+          <span id="stSelf" title="Собственное потребление Диспетчера задач RS">RS: 0% • 0 МБ</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Right-Click Context Menu -->
+  <div id="contextMenu" class="context-menu hidden">
+    <button data-action="kill" class="ctx-danger">Снять задачу <span class="ctx-key">Del</span></button>
+    <button data-action="kill_tree" class="ctx-danger">Завершить дерево процессов</button>
+    <div class="ctx-sep"></div>
+    <button data-action="suspend" id="ctxSuspendBtn">Приостановить процесс</button>
+    <button data-action="eco" id="ctxEcoBtn">Режим эффективности (EcoQoS)</button>
+    <div class="ctx-submenu-wrap">
+      <button data-action="noop">Приоритет <span class="ctx-arrow">▸</span></button>
+      <div class="ctx-submenu">
+        <button data-action="prio" data-level="realtime">Реального времени</button>
+        <button data-action="prio" data-level="high">Высокий</button>
+        <button data-action="prio" data-level="above_normal">Выше среднего</button>
+        <button data-action="prio" data-level="normal">Обычный</button>
+        <button data-action="prio" data-level="below_normal">Ниже среднего</button>
+        <button data-action="prio" data-level="idle">Низкий</button>
+      </div>
+    </div>
+    <div class="ctx-sep"></div>
+    <button data-action="open_loc">Открыть расположение файла</button>
+    <button data-action="props">Свойства файла</button>
+    <button data-action="search_web">Поиск в интернете</button>
+    <button data-action="copy_pid">Копировать PID</button>
+    <button data-action="copy_path">Копировать путь</button>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
